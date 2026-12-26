@@ -1,25 +1,18 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { api, ApiError } from "../api";
-import type { User } from "../types";
 
-interface AuthModalProps {
-  open: boolean;
-  onClose: () => void;
-  onAuthenticated: (token: string, user: User) => void;
-}
-
-export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+export function AuthModal({ open, onClose, onAuthenticated }) {
+  const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   if (!open) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setLoading(true);

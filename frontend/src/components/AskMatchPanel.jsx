@@ -1,17 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, ShieldCheck, Sparkles, Send } from "lucide-react";
 import { api, ApiError } from "../api";
-import type { AskResponse } from "../types";
-
-interface AskMatchPanelProps {
-  matchId: string;
-}
-
-interface QAEntry {
-  id: string;
-  question: string;
-  response: AskResponse;
-}
 
 const SUGGESTIONS = [
   "Who is the top scorer?",
@@ -21,38 +10,23 @@ const SUGGESTIONS = [
   "What is the weather?",
 ];
 
-interface SpeechRecognitionInstance {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-}
-
-export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
+export function AskMatchPanel({ matchId }) {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<QAEntry[]>([]);
+  const [error, setError] = useState(null);
+  const [history, setHistory] = useState([]);
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const recognitionRef = useRef(null);
 
   useEffect(() => {
-    const w = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionInstance;
-      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
-    };
-    setVoiceSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
+    setVoiceSupported(Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
     return () => {
       recognitionRef.current?.stop();
     };
   }, []);
 
-  const ask = async (rawQ: string) => {
+  const ask = async (rawQ) => {
     const q = rawQ.trim();
     if (!q || loading) return;
     setError(null);
@@ -78,11 +52,7 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
       setListening(false);
       return;
     }
-    const w = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionInstance;
-      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
-    };
-    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Ctor) return;
 
     const rec = new Ctor();
@@ -201,7 +171,9 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
               </div>
               <div className="flex items-center justify-between text-[10px] text-slate-500 pt-0.5">
                 <span>
-                  {item.response.refused ? "Guardrail refusal (unrecorded data)" : "Verified against stored balls"}
+                  {item.response.refused
+                    ? "Guardrail refusal (unrecorded data)"
+                    : "Verified against stored balls"}
                 </span>
                 {item.response.provider && (
                   <span className="font-mono text-slate-400">{item.response.provider}</span>

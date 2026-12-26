@@ -1,6 +1,6 @@
 # Krikbuzz Live 🏏
 
-A real-time, mobile-first cricket match centre built with **React (TypeScript + Tailwind CSS + PWA)**, **Python (FastAPI + native WebSockets)**, **MongoDB (via Motor)** with a zero-config **persistent SQLite fallback**, optional **Redis Pub/Sub scaling**, and **grounded AI commentary, moderation, and match Q&A**.
+A real-time, mobile-first cricket match centre built with **React (JavaScript + Tailwind CSS + PWA)**, **Python (FastAPI + native WebSockets)**, **MongoDB (via Motor)** with a zero-config **persistent SQLite fallback**, optional **Redis Pub/Sub scaling**, and **grounded AI commentary, moderation, and match Q&A**.
 
 ---
 

@@ -1,29 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageSquare, Send, ShieldAlert } from "lucide-react";
 import { api, ApiError } from "../api";
-import type { ChatMessage, User } from "../types";
 
-interface ChatPanelProps {
-  matchId: string;
-  messages: ChatMessage[];
-  user: User | null;
-  token: string | null;
-  onRequireAuth: () => void;
-  onMessageSent: (msg: ChatMessage) => void;
-}
-
-export function ChatPanel({
-  matchId,
-  messages,
-  user,
-  token,
-  onRequireAuth,
-  onMessageSent,
-}: ChatPanelProps) {
+export function ChatPanel({ matchId, messages, user, token, onRequireAuth, onMessageSent }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<{ status?: number; message: string } | null>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  const [error, setError] = useState(null);
+  const listRef = useRef(null);
 
   useEffect(() => {
     if (listRef.current) {
@@ -31,7 +14,7 @@ export function ChatPanel({
     }
   }, [messages.length]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     const trimmed = text.trim();

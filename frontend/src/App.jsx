@@ -23,49 +23,36 @@ import { PredictionsPanel } from "./components/PredictionsPanel";
 import { ScoreboardHero } from "./components/ScoreboardHero";
 import { ScorecardPanel } from "./components/ScorecardPanel";
 import { useMatchSocket } from "./hooks/useMatchSocket";
-import type {
-  AIInningsSummary,
-  BallEvent,
-  ChatMessage,
-  LeaderboardEntry,
-  MatchItem,
-  Prediction,
-  PredictionWindow,
-  Scorecard,
-  User,
-} from "./types";
-
-type MobileTab = "live" | "scorecard" | "predict" | "chat" | "ask";
 
 const TOKEN_KEY = "krikbuzz:token";
 
 export default function App() {
-  const [matches, setMatches] = useState<MatchItem[]>([]);
-  const [matchId, setMatchId] = useState<string>("demo");
-  const [scorecard, setScorecard] = useState<Scorecard | null>(null);
-  const [predictionWindow, setPredictionWindow] = useState<PredictionWindow | null>(null);
-  const [balls, setBalls] = useState<BallEvent[]>([]);
-  const [summaries, setSummaries] = useState<AIInningsSummary[]>([]);
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-  const [myPredictions, setMyPredictions] = useState<Prediction[]>([]);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [metaInfo, setMetaInfo] = useState<{ db?: string; pubsub?: string; aiProvider?: string }>({});
+  const [matches, setMatches] = useState([]);
+  const [matchId, setMatchId] = useState("demo");
+  const [scorecard, setScorecard] = useState(null);
+  const [predictionWindow, setPredictionWindow] = useState(null);
+  const [balls, setBalls] = useState([]);
+  const [summaries, setSummaries] = useState([]);
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [myPredictions, setMyPredictions] = useState([]);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [metaInfo, setMetaInfo] = useState({});
 
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [offlineCachedAt, setOfflineCachedAt] = useState<string | null>(null);
-  const [desktopCenterView, setDesktopCenterView] = useState<"feed" | "scorecard">("feed");
-  const [mobileTab, setMobileTab] = useState<MobileTab>("live");
+  const [loadError, setLoadError] = useState(null);
+  const [offlineCachedAt, setOfflineCachedAt] = useState(null);
+  const [desktopCenterView, setDesktopCenterView] = useState("feed");
+  const [mobileTab, setMobileTab] = useState("live");
 
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
-  const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [simPaused, setSimPaused] = useState(false);
   const [wicketPulse, setWicketPulse] = useState(false);
   const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState(null);
 
-  const lastSeqRef = useRef<number>(0);
+  const lastSeqRef = useRef(0);
   const alertsRef = useRef(wicketAlertsEnabled);
   alertsRef.current = wicketAlertsEnabled;
 
@@ -74,7 +61,7 @@ export default function App() {
     [matches, matchId]
   );
 
-  const showToast = useCallback((message: string) => {
+  const showToast = useCallback((message) => {
     setToast(message);
     window.setTimeout(() => {
       setToast((prev) => (prev === message ? null : prev));
@@ -99,7 +86,7 @@ export default function App() {
 
   // Initial HTTP hydration with offline cache fallback
   const loadMatchData = useCallback(
-    async (id: string) => {
+    async (id) => {
       setLoading(true);
       setLoadError(null);
       setOfflineCachedAt(null);
@@ -126,9 +113,6 @@ export default function App() {
         setMyPredictions(lbRes.myPredictions || []);
         setChatMessages(chatRes.messages);
         setBalls([]);
-
-        // Fetch existing balls via REST? Let WebSocket replay from 0 OR start from recent REST snapshot.
-        // We keep lastSeqRef = 0 so WS immediately replays every ball in exact seq order cleanly.
       } catch {
         const cached = loadOfflineSnapshot(id);
         if (cached && cached.scorecard) {
@@ -139,7 +123,9 @@ export default function App() {
           setOfflineCachedAt(cached.updatedAt);
           setLoadError(null);
         } else {
-          setLoadError("Unable to reach Krikbuzz Live server. Check that the backend API is running.");
+          setLoadError(
+            "Unable to reach Krikbuzz Live server. Check that the backend API is running."
+          );
         }
       } finally {
         setLoading(false);
@@ -165,22 +151,19 @@ export default function App() {
   }, [matchId, activeMatch, scorecard, balls, leaderboard]);
 
   // Fire browser wicket notification (Bonus)
-  const triggerWicketNotification = useCallback(
-    (ball: BallEvent) => {
-      setWicketPulse(true);
-      window.setTimeout(() => setWicketPulse(false), 750);
-      if (alertsRef.current && "Notification" in window && Notification.permission === "granted") {
-        const title = `WICKET! ${ball.battingTeam} ${ball.scoreAfter.runs}/${ball.scoreAfter.wickets}`;
-        const body = `${ball.dismissedBatter || ball.batter} out (${ball.wicketType}) off ${ball.bowler} · ${ball.displayOver} ov`;
-        try {
-          new Notification(title, { body, icon: "/icon.svg", tag: `wicket-${ball.seq}` });
-        } catch {
-          // Fallback silently on browsers requiring SW-only notifications
-        }
+  const triggerWicketNotification = useCallback((ball) => {
+    setWicketPulse(true);
+    window.setTimeout(() => setWicketPulse(false), 750);
+    if (alertsRef.current && "Notification" in window && Notification.permission === "granted") {
+      const title = `WICKET! ${ball.battingTeam} ${ball.scoreAfter.runs}/${ball.scoreAfter.wickets}`;
+      const body = `${ball.dismissedBatter || ball.batter} out (${ball.wicketType}) off ${ball.bowler} · ${ball.displayOver} ov`;
+      try {
+        new Notification(title, { body, icon: "/icon.svg", tag: `wicket-${ball.seq}` });
+      } catch {
+        // Fallback silently on browsers requiring SW-only notifications
       }
-    },
-    []
-  );
+    }
+  }, []);
 
   // Real-time WebSocket hub with race-free reconnect replay
   const { status: wsStatus, replayedBadge } = useMatchSocket(matchId, lastSeqRef, {
@@ -212,7 +195,9 @@ export default function App() {
       }));
     },
     onChat: (msg) => {
-      setChatMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev.slice(-99), msg]));
+      setChatMessages((prev) =>
+        prev.some((m) => m.id === msg.id) ? prev : [...prev.slice(-99), msg]
+      );
     },
     onLeaderboard: (entries, actualRuns, over) => {
       setLeaderboard(entries);
@@ -253,7 +238,10 @@ export default function App() {
       showToast("Wicket alerts muted.");
       return;
     }
-    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    const perm =
+      Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
     if (perm === "granted") {
       setWicketAlertsEnabled(true);
       showToast("Wicket alerts enabled!");
@@ -262,7 +250,7 @@ export default function App() {
     }
   };
 
-  const handleAuthenticated = (newToken: string, newUser: User) => {
+  const handleAuthenticated = (newToken, newUser) => {
     localStorage.setItem(TOKEN_KEY, newToken);
     setToken(newToken);
     setUser(newUser);
@@ -288,10 +276,26 @@ export default function App() {
   }, [balls, scorecard]);
 
   const statusBadge = {
-    live: { label: "LIVE", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35", icon: Wifi },
-    connecting: { label: "SYNCING", cls: "bg-sky-500/15 text-sky-300 border-sky-500/35", icon: RefreshCw },
-    reconnecting: { label: "RECONNECTING", cls: "bg-amber-500/15 text-amber-300 border-amber-500/35", icon: RefreshCw },
-    offline: { label: "OFFLINE", cls: "bg-red-500/15 text-red-300 border-red-500/35", icon: WifiOff },
+    live: {
+      label: "LIVE",
+      cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35",
+      icon: Wifi,
+    },
+    connecting: {
+      label: "SYNCING",
+      cls: "bg-sky-500/15 text-sky-300 border-sky-500/35",
+      icon: RefreshCw,
+    },
+    reconnecting: {
+      label: "RECONNECTING",
+      cls: "bg-amber-500/15 text-amber-300 border-amber-500/35",
+      icon: RefreshCw,
+    },
+    offline: {
+      label: "OFFLINE",
+      cls: "bg-red-500/15 text-red-300 border-red-500/35",
+      icon: WifiOff,
+    },
   }[wsStatus];
   const StatusIcon = statusBadge.icon;
 
@@ -332,7 +336,11 @@ export default function App() {
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-wider ${statusBadge.cls}`}
               aria-live="polite"
             >
-              <StatusIcon className={`h-3 w-3 ${wsStatus === "connecting" || wsStatus === "reconnecting" ? "animate-spin" : ""}`} />
+              <StatusIcon
+                className={`h-3 w-3 ${
+                  wsStatus === "connecting" || wsStatus === "reconnecting" ? "animate-spin" : ""
+                }`}
+              />
               <span className="hidden xs:inline">{statusBadge.label}</span>
               {replayedBadge > 0 && (
                 <span className="ml-0.5 text-emerald-200 tabular-nums">+{replayedBadge}</span>
@@ -356,8 +364,12 @@ export default function App() {
             {user ? (
               <div className="flex items-center gap-1.5">
                 <div className="hidden md:flex flex-col items-end leading-tight pr-1">
-                  <span className="text-xs font-semibold text-white truncate max-w-[120px]">{user.name}</span>
-                  <span className="text-[10px] uppercase tracking-wider text-emerald-400">{user.role}</span>
+                  <span className="text-xs font-semibold text-white truncate max-w-[120px]">
+                    {user.name}
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wider text-emerald-400">
+                    {user.role}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -389,7 +401,8 @@ export default function App() {
           role="status"
           className="bg-amber-500/15 border-b border-amber-500/35 px-4 py-2 text-center text-xs text-amber-200"
         >
-          Offline mode — showing cached scorecard from {new Date(offlineCachedAt).toLocaleTimeString()}. Will replay missed balls when back online.
+          Offline mode — showing cached scorecard from{" "}
+          {new Date(offlineCachedAt).toLocaleTimeString()}. Will replay missed balls when back online.
         </div>
       )}
 
@@ -427,7 +440,7 @@ export default function App() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            {/* Primary Column (Hero always visible on mobile; feed/scorecard switched by tab) */}
+            {/* Primary Column */}
             <div className="lg:col-span-6 flex flex-col gap-4">
               <ScoreboardHero
                 match={activeMatch}
@@ -446,7 +459,10 @@ export default function App() {
               )}
 
               {/* Desktop View Toggle */}
-              <div className="hidden lg:flex items-center gap-1 rounded-xl bg-pitch-900 border border-slate-800 p-1 w-fit" role="tablist">
+              <div
+                className="hidden lg:flex items-center gap-1 rounded-xl bg-pitch-900 border border-slate-800 p-1 w-fit"
+                role="tablist"
+              >
                 <button
                   type="button"
                   role="tab"
@@ -475,7 +491,11 @@ export default function App() {
                 </button>
               </div>
 
-              <div className={`${mobileTab === "live" ? "block" : "hidden"} ${desktopCenterView === "feed" ? "lg:block" : "lg:hidden"}`}>
+              <div
+                className={`${mobileTab === "live" ? "block" : "hidden"} ${
+                  desktopCenterView === "feed" ? "lg:block" : "lg:hidden"
+                }`}
+              >
                 <BallFeed
                   balls={currentCycleBalls.length > 0 ? currentCycleBalls : balls}
                   summaries={summaries}
@@ -483,7 +503,11 @@ export default function App() {
                 />
               </div>
 
-              <div className={`${mobileTab === "scorecard" ? "block" : "hidden"} ${desktopCenterView === "scorecard" ? "lg:block" : "lg:hidden"}`}>
+              <div
+                className={`${mobileTab === "scorecard" ? "block" : "hidden"} ${
+                  desktopCenterView === "scorecard" ? "lg:block" : "lg:hidden"
+                }`}
+              >
                 <ScorecardPanel scorecard={scorecard} />
               </div>
             </div>
@@ -503,7 +527,11 @@ export default function App() {
             </div>
 
             {/* Right Column: Fan Chat & Ask the Match */}
-            <div className={`lg:col-span-3 flex flex-col gap-4 ${mobileTab === "chat" || mobileTab === "ask" ? "flex" : "hidden"} lg:flex`}>
+            <div
+              className={`lg:col-span-3 flex flex-col gap-4 ${
+                mobileTab === "chat" || mobileTab === "ask" ? "flex" : "hidden"
+              } lg:flex`}
+            >
               <div className={`${mobileTab === "chat" ? "block" : "hidden"} lg:block`}>
                 <ChatPanel
                   matchId={matchId}
@@ -529,9 +557,10 @@ export default function App() {
       {/* Subtle System Status Footer on Desktop */}
       <footer className="hidden lg:block border-t border-slate-900 bg-pitch-950 py-2.5 text-[11px] text-slate-500">
         <div className="mx-auto max-w-[1440px] px-5 flex items-center justify-between">
-          <span>Krikbuzz Live · FastAPI + React + MongoDB/Fallback + WebSockets</span>
+          <span>Krikbuzz Live · FastAPI + React (JS) + MongoDB/Fallback + WebSockets</span>
           <span className="tabular-nums font-mono">
-            db:{metaInfo.db || "…"} · hub:{metaInfo.pubsub || "…"} · ai:{metaInfo.aiProvider || "…"} · seq:{lastSeqRef.current}
+            db:{metaInfo.db || "…"} · hub:{metaInfo.pubsub || "…"} · ai:{metaInfo.aiProvider || "…"} · seq:
+            {lastSeqRef.current}
           </span>
         </div>
       </footer>
@@ -542,15 +571,13 @@ export default function App() {
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 bg-pitch-950/95 backdrop-blur-md pb-safe"
       >
         <div className="grid grid-cols-5 h-14">
-          {(
-            [
-              { id: "live", label: "Live", icon: Radio },
-              { id: "scorecard", label: "Score", icon: ClipboardList },
-              { id: "predict", label: "Predict", icon: Target },
-              { id: "chat", label: "Chat", icon: MessageSquare },
-              { id: "ask", label: "Ask AI", icon: Sparkles },
-            ] as const
-          ).map((tab) => {
+          {[
+            { id: "live", label: "Live", icon: Radio },
+            { id: "scorecard", label: "Score", icon: ClipboardList },
+            { id: "predict", label: "Predict", icon: Target },
+            { id: "chat", label: "Chat", icon: MessageSquare },
+            { id: "ask", label: "Ask AI", icon: Sparkles },
+          ].map((tab) => {
             const Icon = tab.icon;
             const active = mobileTab === tab.id;
             return (

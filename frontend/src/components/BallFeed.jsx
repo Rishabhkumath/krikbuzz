@@ -1,14 +1,7 @@
 import { Sparkles, Radio } from "lucide-react";
-import type { AIInningsSummary, BallEvent } from "../types";
 import { BallChip } from "./BallChip";
 
-interface BallFeedProps {
-  balls: BallEvent[];
-  summaries: AIInningsSummary[];
-  loading: boolean;
-}
-
-export function BallFeed({ balls, summaries, loading }: BallFeedProps) {
+export function BallFeed({ balls, summaries, loading }) {
   const ordered = [...balls].sort((a, b) => b.seq - a.seq);
 
   return (

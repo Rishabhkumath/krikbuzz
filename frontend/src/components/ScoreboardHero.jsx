@@ -1,15 +1,7 @@
 import { Activity, Flame, ShieldAlert, Trophy } from "lucide-react";
-import type { BallEvent, MatchItem, Scorecard } from "../types";
 import { BallChip } from "./BallChip";
 
-interface ScoreboardHeroProps {
-  match: MatchItem;
-  scorecard: Scorecard;
-  lastBall: BallEvent | null;
-  wicketPulse: boolean;
-}
-
-export function ScoreboardHero({ match, scorecard, lastBall, wicketPulse }: ScoreboardHeroProps) {
+export function ScoreboardHero({ match, scorecard, lastBall, wicketPulse }) {
   const strikerStat = scorecard.battingStats.find((b) => b.name === scorecard.striker);
   const nonStrikerStat = scorecard.battingStats.find((b) => b.name === scorecard.nonStriker);
   const bowlerStat = scorecard.bowlingStats.find((b) => b.name === scorecard.currentBowler);

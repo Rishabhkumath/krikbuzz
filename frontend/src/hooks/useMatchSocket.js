@@ -1,49 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { getWsUrl } from "../api";
-import type {
-  AIInningsSummary,
-  BallEvent,
-  ChatMessage,
-  LeaderboardEntry,
-  PredictionWindow,
-  Scorecard,
-} from "../types";
 
-export type ConnectionState = "connecting" | "live" | "reconnecting" | "offline";
-
-interface Handlers {
-  onBall: (ball: BallEvent, isReplay: boolean) => void;
-  onCommentary: (seq: number, commentary: string, aiSource: string) => void;
-  onSync: (payload: {
-    lastSeq: number;
-    replayedCount: number;
-    scorecard: Scorecard;
-    predictionWindow: PredictionWindow;
-    aiProvider?: string;
-    db?: string;
-    pubsub?: string;
-  }) => void;
-  onChat: (msg: ChatMessage) => void;
-  onLeaderboard: (entries: LeaderboardEntry[], actualRuns?: number, over?: number) => void;
-  onInningsSummary: (summary: AIInningsSummary) => void;
-  onCycleReset: (cycle: number, scorecard: Scorecard, predictionWindow: PredictionWindow) => void;
-}
-
-export function useMatchSocket(
-  matchId: string,
-  initialSinceRef: React.MutableRefObject<number>,
-  handlers: Handlers
-) {
-  const [status, setStatus] = useState<ConnectionState>("connecting");
-  const [replayedBadge, setReplayedBadge] = useState<number>(0);
+export function useMatchSocket(matchId, initialSinceRef, handlers) {
+  const [status, setStatus] = useState("connecting");
+  const [replayedBadge, setReplayedBadge] = useState(0);
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
 
   useEffect(() => {
     let disposed = false;
-    let ws: WebSocket | null = null;
-    let reconnectTimer: number | null = null;
-    let heartbeatTimer: number | null = null;
+    let ws = null;
+    let reconnectTimer = null;
+    let heartbeatTimer = null;
     let attempt = 0;
     let syncedOnce = false;
 
@@ -56,6 +24,16 @@ export function useMatchSocket(
         window.clearInterval(heartbeatTimer);
         heartbeatTimer = null;
       }
+    };
+
+    const scheduleReconnect = () => {
+      if (disposed || reconnectTimer !== null) return;
+      const delay = Math.min(8000, 600 * Math.pow(1.6, attempt));
+      attempt += 1;
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        connect();
+      }, delay);
     };
 
     const connect = () => {
@@ -101,7 +79,7 @@ export function useMatchSocket(
             if (seq > initialSinceRef.current) {
               initialSinceRef.current = seq;
             }
-            handlersRef.current.onBall(data as BallEvent, inReplayPhase);
+            handlersRef.current.onBall(data, inReplayPhase);
             return;
           }
 
@@ -131,12 +109,16 @@ export function useMatchSocket(
           }
 
           if (data.type === "commentary") {
-            handlersRef.current.onCommentary(Number(data.seq), String(data.commentary || ""), String(data.aiSource || ""));
+            handlersRef.current.onCommentary(
+              Number(data.seq),
+              String(data.commentary || ""),
+              String(data.aiSource || "")
+            );
             return;
           }
 
           if (data.type === "chat") {
-            handlersRef.current.onChat(data as ChatMessage);
+            handlersRef.current.onChat(data);
             return;
           }
 
@@ -155,7 +137,11 @@ export function useMatchSocket(
           }
 
           if (data.type === "cycle_reset") {
-            handlersRef.current.onCycleReset(data.cycle, data.scorecard, data.predictionWindow);
+            handlersRef.current.onCycleReset(
+              data.cycle,
+              data.scorecard,
+              data.predictionWindow
+            );
           }
         } catch {
           // ignore malformed event
@@ -172,16 +158,6 @@ export function useMatchSocket(
         setStatus(navigator.onLine ? (syncedOnce ? "reconnecting" : "connecting") : "offline");
         scheduleReconnect();
       };
-    };
-
-    const scheduleReconnect = () => {
-      if (disposed || reconnectTimer !== null) return;
-      const delay = Math.min(8000, 600 * Math.pow(1.6, attempt));
-      attempt += 1;
-      reconnectTimer = window.setTimeout(() => {
-        reconnectTimer = null;
-        connect();
-      }, delay);
     };
 
     const onOnline = () => {

@@ -1,20 +1,8 @@
 import { useState } from "react";
 import { Award, CheckCircle2, Lock, Target, Trophy } from "lucide-react";
 import { api, ApiError } from "../api";
-import type { LeaderboardEntry, Prediction, PredictionWindow, User } from "../types";
 
-interface PredictionsPanelProps {
-  matchId: string;
-  predictionWindow: PredictionWindow;
-  leaderboard: LeaderboardEntry[];
-  myPredictions: Prediction[];
-  user: User | null;
-  token: string | null;
-  onRequireAuth: () => void;
-  onPredictionCreated: (pred: Prediction) => void;
-}
-
-const BUCKETS: { value: "0-5" | "6-10" | "11+"; label: string; sub: string }[] = [
+const BUCKETS = [
   { value: "0-5", label: "0–5", sub: "Tight over" },
   { value: "6-10", label: "6–10", sub: "Balanced" },
   { value: "11+", label: "11+", sub: "Big over" },
@@ -29,10 +17,10 @@ export function PredictionsPanel({
   token,
   onRequireAuth,
   onPredictionCreated,
-}: PredictionsPanelProps) {
+}) {
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
 
   const existingForWindow = myPredictions.find(
     (p) =>
@@ -41,7 +29,7 @@ export function PredictionsPanel({
       p.over === predictionWindow.over
   );
 
-  const handlePredict = async (bucket: "0-5" | "6-10" | "11+") => {
+  const handlePredict = async (bucket) => {
     setError(null);
     setSuccessMsg(null);
     if (!user || !token) {
@@ -60,7 +48,9 @@ export function PredictionsPanel({
         token
       );
       onPredictionCreated(res.prediction);
-      setSuccessMsg(`Locked in "${bucket}" for Inn ${predictionWindow.innings}, Over ${predictionWindow.over}!`);
+      setSuccessMsg(
+        `Locked in "${bucket}" for Inn ${predictionWindow.innings}, Over ${predictionWindow.over}!`
+      );
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);

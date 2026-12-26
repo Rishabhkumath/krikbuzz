@@ -1,14 +1,11 @@
 import { useState } from "react";
-import type { Scorecard } from "../types";
 
-interface ScorecardPanelProps {
-  scorecard: Scorecard;
-}
-
-export function ScorecardPanel({ scorecard }: ScorecardPanelProps) {
+export function ScorecardPanel({ scorecard }) {
   const inningsKeys = Object.keys(scorecard.inningsDetails).sort();
-  const [selectedInn, setSelectedInn] = useState<string>(String(scorecard.currentInnings));
-  const activeKey = scorecard.inningsDetails[selectedInn] ? selectedInn : String(scorecard.currentInnings);
+  const [selectedInn, setSelectedInn] = useState(String(scorecard.currentInnings));
+  const activeKey = scorecard.inningsDetails[selectedInn]
+    ? selectedInn
+    : String(scorecard.currentInnings);
   const inn = scorecard.inningsDetails[activeKey];
 
   if (!inn) {

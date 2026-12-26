@@ -2,18 +2,11 @@ import { useState } from "react";
 import { Pause, Play, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { api, ApiError } from "../api";
 
-interface AdminPanelProps {
-  matchId: string;
-  token: string;
-  paused: boolean;
-  onPausedChange: (paused: boolean) => void;
-}
-
-export function AdminPanel({ matchId, token, paused, onPausedChange }: AdminPanelProps) {
+export function AdminPanel({ matchId, token, paused, onPausedChange }) {
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState(null);
 
-  const run = async (payload: { count?: number; outcome?: string; paused?: boolean; reset_cycle?: boolean }, label: string) => {
+  const run = async (payload, label) => {
     setBusy(true);
     setFeedback(null);
     try {

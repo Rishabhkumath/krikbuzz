@@ -1,0 +1,75 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Instance 1 runs the always-live demo simulator and publishes events over Redis Pub/Sub
+  api-1:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env.example
+    environment:
+      MONGODB_URL: mongodb://mongo:27017
+      MONGODB_DB: krikbuzz
+      USE_SQLITE_FALLBACK: "false"
+      REDIS_URL: redis://redis:6379/0
+      ENABLE_SIMULATOR: "true"
+      SIM_INTERVAL_SECONDS: "2.5"
+      INSTANCE_ID: api-1
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Instance 2 scales WebSocket fan-out horizontally via Redis Pub/Sub (no duplicate simulator!)
+  api-2:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env.example
+    environment:
+      MONGODB_URL: mongodb://mongo:27017
+      MONGODB_DB: krikbuzz
+      USE_SQLITE_FALLBACK: "false"
+      REDIS_URL: redis://redis:6379/0
+      ENABLE_SIMULATOR: "false"
+      INSTANCE_ID: api-2
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-1
+      - api-2
+
+volumes:
+  mongo_data:

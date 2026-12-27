@@ -98,11 +98,10 @@ export const api = {
 
 export function getWsUrl(matchId, since) {
   const configured = (import.meta.env.VITE_WS_URL || "").replace(/\/$/, "");
-  if (configured) {
-    return `${configured}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
-  }
-  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
+  const websocketBase = configured || (API_BASE
+    ? API_BASE.replace(/^http:/i, "ws:").replace(/^https:/i, "wss:")
+    : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`);
+  return `${websocketBase}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
 }
 
 export function saveOfflineSnapshot(matchId, payload) {

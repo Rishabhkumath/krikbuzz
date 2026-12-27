@@ -71,7 +71,32 @@ The WebSocket hub registers a reconnecting client in **replaying** mode before q
 
 Slow clients have a bounded queue of 500 events, so one blocked socket does not delay delivery fan-out to other fans.
 
-## Data and consistency
+## Data model and consistency
+
+The repository exposes the same logical entities for MongoDB and SQLite. Relationships below are application-level references; the diagram does not imply database foreign-key enforcement.
+
+```mermaid
+erDiagram
+    USER ||--o{ PREDICTION : submits
+    USER ||--o{ CHAT_MESSAGE : writes
+    MATCH ||--o{ BALL : records
+    MATCH ||--o{ PREDICTION : receives
+    MATCH ||--o{ CHAT_MESSAGE : contains
+    MATCH ||--o{ INNINGS_SUMMARY : has
+    MATCH ||--|| COUNTER : sequences
+```
+
+| Entity | Identity and notable data |
+| --- | --- |
+| User | ID, unique email, name, password hash, role, creation time. |
+| Match | ID, teams and match metadata, status, current cycle. |
+| Ball | Match ID and sequence; cycle, innings, over, delivery facts and commentary. |
+| Counter | Per-match sequence counter used to allocate delivery numbers. |
+| Prediction | ID, user and match IDs, cycle, innings, over, bucket, settlement status and points. |
+| Chat message | ID, match and user IDs, display name, role, text and creation time. |
+| Innings summary | Match ID, cycle and innings; score, headline and highlights. |
+
+Scorecards and prediction windows are computed from match metadata and the current cycle's stored deliveries rather than stored as independent authoritative records.
 
 MongoDB is the production store. Important unique indexes enforce:
 
@@ -82,6 +107,17 @@ MongoDB is the production store. Important unique indexes enforce:
 - one saved innings summary per match cycle and innings.
 
 SQLite implements the same repository contract for a zero-configuration local fallback. The health endpoint reports the active storage and pub/sub modes.
+
+## Design trade-offs
+
+| Choice | Benefit | Cost or limitation |
+| --- | --- | --- |
+| Recompute snapshots from deliveries | One delivery history drives scorecards and replay. | Reads and computation grow with the number of balls in a cycle. |
+| Redis Pub/Sub for live fan-out | Simple horizontal distribution across API instances. | Pub/Sub is transient; reconnect replay depends on the database, and Redis failure falls back to instance-local delivery. |
+| SQLite and in-memory fallbacks | Local development works with fewer services. | Local files and in-process state are not shared across instances. |
+| Bounded socket queues | A slow client cannot block fan-out to others. | Events can be skipped when a queue fills; reconnect replay is bounded to 5,000 stored balls. |
+| Async AI enrichment | Ball broadcasts do not wait for a model response. | Commentary and summaries arrive later and can fail independently. |
+| Per-process match locks | Simple serialization within one API process. | Locks do not coordinate multiple writers across instances; the Compose setup enables only one automatic simulator. |
 
 ## Security and AI boundaries
 

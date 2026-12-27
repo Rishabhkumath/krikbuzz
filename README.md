@@ -2,6 +2,8 @@
 
 A real-time, mobile-first cricket match centre built with **React (JavaScript + Tailwind CSS + PWA)**, **Python (FastAPI + native WebSockets)**, **MongoDB (via Motor)** with a zero-config **persistent SQLite fallback**, optional **Redis Pub/Sub scaling**, and **grounded AI commentary, moderation, and match Q&A**.
 
+For the component diagram, data model, and design trade-offs, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ---
 
 ## Architecture
@@ -95,6 +97,27 @@ npm run dev
 
 Open `http://localhost:5173`. The always-live `demo` match automatically bowls a delivery every **2.5 seconds** and loops continuously while keeping `seq` strictly increasing.
 
+Run the backend and frontend in separate terminals. The Vite development server proxies `/api` and `/ws` to the backend on port 8000. For a separately hosted backend, set `VITE_API_URL` and, if needed, `VITE_WS_URL` when building the frontend.
+
+### Environment configuration
+
+Copy [`backend/.env.example`](backend/.env.example) to `backend/.env` before starting the API. The example is suitable for local development; never commit real credentials.
+
+| Settings | Purpose |
+| --- | --- |
+| `MONGODB_URL`, `MONGODB_DB` | MongoDB connection and database. |
+| `USE_SQLITE_FALLBACK`, `SQLITE_PATH` | Allow and locate the persistent local SQLite fallback. |
+| `JWT_SECRET`, `JWT_EXPIRE_HOURS` | Signing secret and token lifetime. Set a unique secret outside development. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Credentials used when seeding the admin account. Change the defaults outside development. |
+| `REDIS_URL` | Optional shared pub/sub and chat rate limiting. |
+| `ENABLE_SIMULATOR`, `SIM_INTERVAL_SECONDS`, `DEMO_MATCH_OVERS` | Control the demo match. |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY` | Optional model provider credentials; corresponding model settings are in the example. |
+| `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API. |
+
+### Test logins
+
+The default seeded development admin is `admin@krikbuzz.live` / `AdminPass123!`. The seed runs only if that email does not already exist; changing the environment password does not update an existing account. To test as a fan, create an account using the signup form; public signup always assigns the `fan` role. No fan account is seeded by default.
+
 ### 3. Scaled Multi-Instance Mode (Docker Compose: MongoDB + Redis + 2 APIs + Nginx)
 
 ```bash
@@ -117,6 +140,31 @@ Start the backend on `http://127.0.0.1:8000`, then run:
 ```powershell
 backend\.venv\Scripts\python.exe backend\tests\load_test_ws.py --url http://127.0.0.1:8000 --clients 50 --balls 5
 ```
+
+## Feature status
+
+| Feature | Status |
+| --- | --- |
+| Authentication and admin simulator controls | Implemented; public signup creates fans. |
+| Live scorecard, ball feed and reconnect replay | Implemented; WebSocket replay is capped at 5,000 stored balls per connection. |
+| Predictions, scoring and leaderboard | Implemented for match cycles and overs. |
+| Fan chat | Implemented with moderation and rate limiting. |
+| Commentary, innings summaries and Ask the Match | Implemented with optional model providers and deterministic fallbacks. |
+| PWA offline scorecard, notifications and voice input | Implemented; browser support and permissions affect notifications and voice input. |
+| Multi-instance fan-out | Implemented with Redis; the Compose configuration runs one automatic simulator. |
+
+## AI usage log
+
+The application uses AI in the following features. This is a record of runtime integration, not a claim about AI tools used during development; a development prompt or tool history is not available in this repository.
+
+| Use | Input and behavior | Fallback |
+| --- | --- | --- |
+| Ball commentary | Delivery facts generate a short line asynchronously after the live ball broadcast. | Deterministic commentary. |
+| Innings summary | Innings statistics generate a headline and highlights asynchronously. | Deterministic summary. |
+| Chat moderation | Rules run first; an available model can perform an additional semantic check. | Local rules when a model is unavailable. |
+| Ask the Match | Match facts ground answers; out-of-scope questions are refused and numeric claims are verified. | Deterministic answer if no provider is available or verification fails. |
+
+The first configured provider is selected in this order: Gemini, Groq, OpenRouter, OpenAI. With no key configured, the service uses its local grounded fallback. `/api/health` reports the selected provider. Model requests send the relevant delivery, match facts, or chat text to the configured provider.
 
 ---
 

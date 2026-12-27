@@ -152,8 +152,6 @@ export function AuthModal({ open, onClose, onAuthenticated }) {
 
         <div className="mt-4 rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2 text-[11px] text-slate-400">
           Public signups always receive the <strong className="text-slate-200">fan</strong> role.
-          Demo admin: <code className="text-emerald-300">admin@krikbuzz.live</code> /{" "}
-          <code className="text-emerald-300">AdminPass123!</code>
         </div>
       </div>
     </div>
